@@ -1,6 +1,6 @@
-# Lead Reliance PPL Client Portal
+# Reliance Client Portal
 
-Multi-tenant pay-per-lead portal for Lead Reliance LLC. Solar installer clients review only their own leads. Lead Reliance admins manage companies, inbound webhooks, and daily Meta ad quality.
+Multi-tenant pay-per-lead portal for Lead Reliance. Solar installer clients review only their own leads. Lead Reliance admins manage companies, inbound webhooks, and daily Meta ad quality.
 
 This preview runs on sample data.
 

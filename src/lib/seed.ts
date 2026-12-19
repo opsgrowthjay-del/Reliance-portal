@@ -720,6 +720,11 @@ function appointmentDate(daysFromNow: number): string {
 export async function ensureSeeded(): Promise<void> {
   const existing = await query<{ count: string }>("select count(*)::text as count from companies");
   if (Number(existing[0]?.count ?? 0) > 0) {
+    await query("update users set name = $1 where email = $2 and name = $3", [
+      "Reliance Admin",
+      "admin@leadreliance.demo",
+      "Lead Reliance Admin",
+    ]);
     await backfillFormAnswers();
     await ensureGlobalSecret();
     return;
@@ -766,7 +771,7 @@ export async function ensureSeeded(): Promise<void> {
       adminId,
       admin.email,
       await hashPassword(admin.password),
-      "Lead Reliance Admin",
+      "Reliance Admin",
       sunpeakUserId,
       sunpeakId,
       sunpeak.email,

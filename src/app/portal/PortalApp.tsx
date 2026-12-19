@@ -16,6 +16,7 @@ import {
 } from "@/lib/constants";
 import { formatMoney, formatWhen, statusLabel } from "@/lib/format";
 import type { LeadEvent, LeadRecord, SessionUser } from "@/lib/types";
+import { BrandMark } from "../BrandMark";
 
 type StatusFilter = "all" | "new" | "qualified" | "disqualified";
 
@@ -93,13 +94,13 @@ export function PortalApp({ user }: { user: SessionUser }) {
 
   return (
     <div className="min-h-screen pb-10">
-      <header className="border-b border-[var(--line)] bg-[#08141d]/90 backdrop-blur">
+      <header className="glass">
         <div className="shell flex flex-wrap items-center justify-between gap-3 py-4">
-          <div>
-            <p className="text-xs font-semibold tracking-[0.16em] text-[var(--emerald)] uppercase">Lead Reliance</p>
-            <h1 className="text-xl font-semibold">{user.companyName}</h1>
-            <p className="text-sm text-[var(--muted)]">Signed in as {user.name}. Sample data preview.</p>
-          </div>
+          <BrandMark
+            kicker="Reliance Client Portal"
+            title={user.companyName || "Client portal"}
+            detail={`Signed in as ${user.name}. Sample data preview.`}
+          />
           <button className="btn btn-secondary" type="button" onClick={() => void logout()}>
             Sign out
           </button>
@@ -329,7 +330,7 @@ function LeadDrawer({
       <div className="card max-h-[94vh] w-full max-w-2xl overflow-y-auto rounded-b-none p-5 sm:rounded-[18px]">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-xs tracking-[0.16em] text-[var(--emerald)] uppercase">Lead review</p>
+            <p className="text-xs tracking-[0.16em] text-[var(--blue-light)] uppercase">Lead review</p>
             <h2 className="text-2xl font-semibold">{lead.full_name}</h2>
             <p className="text-sm text-[var(--muted)]">
               {lead.phone} · {lead.email || "No email"}
@@ -441,7 +442,7 @@ function LeadDrawer({
             </div>
             <label className="choice flex w-full items-center gap-3 text-sm">
               <input
-                className="h-5 w-5 accent-[var(--emerald)]"
+                className="h-5 w-5 accent-[var(--blue)]"
                 type="checkbox"
                 checked={replacement}
                 onChange={(event) => setReplacement(event.target.checked)}
@@ -452,7 +453,7 @@ function LeadDrawer({
         ) : null}
 
         {error ? <p className="mt-3 text-sm text-[var(--rose)]">{error}</p> : null}
-        {saved ? <p className="mt-3 text-sm text-[var(--emerald)]">{saved}</p> : null}
+        {saved ? <p className="mt-3 text-sm text-[var(--success)]">{saved}</p> : null}
         <button className="btn btn-primary mt-4 w-full" type="button" disabled={busy} onClick={() => void save()}>
           {busy ? "Saving…" : "Save disposition"}
         </button>

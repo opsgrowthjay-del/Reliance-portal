@@ -56,7 +56,7 @@ export const DEMO_ACCOUNTS = [
   {
     key: "admin",
     role: "admin" as const,
-    label: "Lead Reliance Admin",
+    label: "Reliance Admin",
     email: "admin@leadreliance.demo",
     password: "AdminDemo123!",
     description: "See every installer, webhook, and daily quality report.",

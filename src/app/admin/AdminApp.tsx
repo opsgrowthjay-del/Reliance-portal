@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { formatWhen } from "@/lib/format";
 import type { SessionUser } from "@/lib/types";
 import { samplePayloadForSlug } from "@/lib/webhook";
+import { BrandMark } from "../BrandMark";
 
 type Tab = "quality" | "clients" | "leads";
 
@@ -142,15 +143,13 @@ export function AdminApp({ user }: { user: SessionUser }) {
 
   return (
     <div className="min-h-screen pb-12">
-      <header className="border-b border-[var(--line)] bg-[#08141d]/90 backdrop-blur">
+      <header className="glass">
         <div className="shell flex flex-wrap items-center justify-between gap-3 py-4">
-          <div>
-            <p className="text-xs font-semibold tracking-[0.16em] text-[var(--emerald)] uppercase">Lead Reliance Admin</p>
-            <h1 className="text-xl font-semibold">Pay-per-lead operations</h1>
-            <p className="text-sm text-[var(--muted)]">
-              {user.name} · sample data preview · cross-client quality and webhook control
-            </p>
-          </div>
+          <BrandMark
+            kicker="Reliance Client Portal"
+            title="Pay-per-lead operations"
+            detail={`${user.name} · sample data preview · cross-client quality and webhook control`}
+          />
           <button className="btn btn-secondary" type="button" onClick={() => void logout()}>
             Sign out
           </button>
@@ -182,7 +181,7 @@ export function AdminApp({ user }: { user: SessionUser }) {
         </div>
 
         {error ? <p className="text-sm text-[var(--rose)]">{error}</p> : null}
-        {message ? <p className="text-sm text-[var(--emerald)]">{message}</p> : null}
+        {message ? <p className="text-sm text-[var(--success)]">{message}</p> : null}
 
         {tab === "quality" ? (
           <QualityPanel
@@ -306,8 +305,8 @@ function QualityPanel({
                       <span>{item.reason}</span>
                       <span>{item.count}</span>
                     </div>
-                    <div className="mt-1 h-2 rounded-full bg-[#0b1720]">
-                      <div className="h-2 rounded-full bg-[var(--rose)]" style={{ width: `${(item.count / maxReason) * 100}%` }} />
+                    <div className="mt-1 h-2 rounded-full bg-[#101729]">
+                      <div className="h-2 rounded-full bg-[var(--peach)]" style={{ width: `${(item.count / maxReason) * 100}%` }} />
                     </div>
                   </div>
                 ))}
@@ -319,7 +318,7 @@ function QualityPanel({
               <div className="mt-3 space-y-4">
                 {report.clients.map((client) => (
                   <div key={client.clientId}>
-                    <p className="text-sm font-semibold text-[var(--emerald)]">{client.clientName}</p>
+                    <p className="text-sm font-semibold text-[var(--blue-light)]">{client.clientName}</p>
                     <p className="mt-2 text-xs tracking-wide text-[var(--muted)] uppercase">Working</p>
                     <ul className="mt-1 list-disc space-y-1 pl-5 text-sm">
                       {client.signals.working.map((item) => (
@@ -546,13 +545,13 @@ function ClientsPanel({
                 </button>
               </div>
             </div>
-            {cardMessage[company.id] ? <p className="mt-3 text-sm text-[var(--emerald)]">{cardMessage[company.id]}</p> : null}
+            {cardMessage[company.id] ? <p className="mt-3 text-sm text-[var(--success)]">{cardMessage[company.id]}</p> : null}
             <div className="mt-4 space-y-3">
               <CopyRow label="Webhook URL" value={url} onCopy={copy} />
               <CopyRow label="Webhook secret" value={company.webhook_secret} onCopy={copy} />
               <div>
                 <p className="lbl">Sample cURL / GoHighLevel JSON</p>
-                <pre className="overflow-x-auto rounded-xl border border-[var(--line)] bg-[#0b1720] p-3 font-mono text-xs whitespace-pre-wrap">
+                <pre className="overflow-x-auto rounded-xl border border-[var(--line)] bg-[#101729] p-3 font-mono text-xs whitespace-pre-wrap">
                   {curl}
                 </pre>
                 <button className="btn btn-secondary mt-2" type="button" onClick={() => void copy(curl)}>
