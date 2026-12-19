@@ -147,3 +147,32 @@ label.lbl {
   color: var(--muted);
   margin-bottom: 0.35rem;
 }
+
+.choice-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.choice {
+  min-height: 42px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--text);
+  padding: 0.5rem 0.8rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.choice-on {
+  border-color: var(--emerald);
+  background: rgba(31, 191, 138, 0.16);
+  color: #d9fff1;
+}
+
+.choice-bad {
+  border-color: rgba(224, 122, 122, 0.55);
+  background: rgba(224, 122, 122, 0.14);
+  color: #ffd6d6;
+}

@@ -2,7 +2,18 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { DISQUALIFICATION_REASONS, QUALIFICATION_STAGES } from "@/lib/constants";
+import {
+  BILL_RANGES,
+  CREDIT_RANGE_OPTIONS,
+  DISQUALIFICATION_REASONS,
+  OWNS_HOME_OPTIONS,
+  QUALIFICATION_ANSWERS,
+  QUALIFICATION_STAGES,
+  SUN_EXPOSURE_OPTIONS,
+  YES_NO_OPTIONS,
+  suggestedDisqualificationReasons,
+  suggestedQualificationAnswers,
+} from "@/lib/constants";
 import { formatMoney, formatWhen, statusLabel } from "@/lib/format";
 import type { LeadEvent, LeadRecord, SessionUser } from "@/lib/types";
 
@@ -152,8 +163,9 @@ export function PortalApp({ user }: { user: SessionUser }) {
                     {lead.phone || "No phone"} · {lead.city}, {lead.state} {lead.zip}
                   </p>
                   <p className="mt-1 text-sm">
-                    {lead.utility_provider || "Utility unknown"} · {formatMoney(lead.monthly_bill)} / mo ·{" "}
-                    {lead.is_homeowner == null ? "Homeowner unknown" : lead.is_homeowner ? "Homeowner" : "Not homeowner"}
+                    {lead.utility_provider || "Utility unknown"} · {lead.form_bill_range || `${formatMoney(lead.monthly_bill)} / mo`} ·{" "}
+                    {lead.form_owns_home === "Yes" || lead.is_homeowner ? "Homeowner" : lead.form_owns_home === "No" || lead.is_homeowner === false ? "Not homeowner" : "Homeowner unknown"}
+                    {lead.form_sun_exposure ? ` · ${lead.form_sun_exposure}` : ""}
                   </p>
                   <p className="mt-2 text-sm text-[var(--navy)]">
                     {lead.campaign_name || "No campaign"} · {lead.ad_name || "No ad"}
@@ -208,45 +220,94 @@ function LeadDrawer({
   onClose: () => void;
   onSaved: (lead: LeadRecord, events: LeadEvent[]) => void;
 }) {
-  const [mode, setMode] = useState<"qualified" | "disqualified">(
-    lead.status === "disqualified" ? "disqualified" : "qualified",
+  const [mode, setMode] = useState<"qualified" | "disqualified" | "">(
+    lead.status === "disqualified" ? "disqualified" : lead.status === "qualified" ? "qualified" : "",
   );
   const [stage, setStage] = useState<(typeof QUALIFICATION_STAGES)[number]>(lead.qualification_stage || "Contacted");
-  const [bill, setBill] = useState(lead.verified_monthly_bill ? String(lead.verified_monthly_bill) : lead.monthly_bill ? String(lead.monthly_bill) : "");
-  const [roof, setRoof] = useState(lead.roof_shade_fit || "");
-  const [credit, setCredit] = useState(lead.credit_financing_fit || "");
+  const [ownsHome, setOwnsHome] = useState(lead.form_owns_home || (lead.is_homeowner == null ? "" : lead.is_homeowner ? "Yes" : "No"));
+  const [billRange, setBillRange] = useState(lead.form_bill_range || "");
+  const [sunExposure, setSunExposure] = useState(lead.form_sun_exposure || "");
+  const [creditRange, setCreditRange] = useState(lead.form_credit_range || "");
+  const [existingSolar, setExistingSolar] = useState(lead.form_existing_solar || "");
+  const [answers, setAnswers] = useState<string[]>(
+    lead.qualification_answers?.length
+      ? lead.qualification_answers
+      : suggestedQualificationAnswers({
+          form_owns_home: lead.form_owns_home,
+          form_bill_range: lead.form_bill_range,
+          form_sun_exposure: lead.form_sun_exposure,
+          form_credit_range: lead.form_credit_range,
+          form_existing_solar: lead.form_existing_solar,
+        }),
+  );
   const [appointment, setAppointment] = useState(lead.appointment_date || "");
   const [qNotes, setQNotes] = useState(lead.qualification_notes || "");
-  const [reasons, setReasons] = useState<string[]>(lead.disqualification_reasons || []);
+  const [reasons, setReasons] = useState<string[]>(
+    lead.disqualification_reasons?.length
+      ? lead.disqualification_reasons
+      : suggestedDisqualificationReasons({
+          form_owns_home: lead.form_owns_home,
+          form_bill_range: lead.form_bill_range,
+          form_sun_exposure: lead.form_sun_exposure,
+          form_credit_range: lead.form_credit_range,
+          form_existing_solar: lead.form_existing_solar,
+        }),
+  );
   const [dNotes, setDNotes] = useState(lead.disqualification_notes || "");
   const [replacement, setReplacement] = useState(lead.replacement_requested);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState("");
   const [busy, setBusy] = useState(false);
 
-  function toggleReason(reason: string) {
-    setReasons((current) => (current.includes(reason) ? current.filter((item) => item !== reason) : [...current, reason]));
+  function toggleValue(current: string[], value: string, setter: (next: string[]) => void) {
+    setter(current.includes(value) ? current.filter((item) => item !== value) : [...current, value]);
+  }
+
+  function chooseMode(next: "qualified" | "disqualified") {
+    setMode(next);
+    setSaved("");
+    setError("");
+    const form = {
+      form_owns_home: ownsHome,
+      form_bill_range: billRange,
+      form_sun_exposure: sunExposure,
+      form_credit_range: creditRange,
+      form_existing_solar: existingSolar,
+    };
+    if (next === "qualified" && answers.length === 0) setAnswers(suggestedQualificationAnswers(form));
+    if (next === "disqualified" && reasons.length === 0) setReasons(suggestedDisqualificationReasons(form));
   }
 
   async function save() {
+    if (mode !== "qualified" && mode !== "disqualified") {
+      setError("Choose whether this lead is qualified or not qualified");
+      return;
+    }
     setBusy(true);
     setError("");
+    const formAnswers = {
+      form_owns_home: ownsHome,
+      form_bill_range: billRange,
+      form_sun_exposure: sunExposure,
+      form_credit_range: creditRange,
+      form_existing_solar: existingSolar,
+    };
     const payload =
       mode === "qualified"
         ? {
             status: "qualified",
             qualification_stage: stage,
-            verified_monthly_bill: bill ? Number(bill) : null,
-            roof_shade_fit: roof,
-            credit_financing_fit: credit,
+            qualification_answers: answers,
             appointment_date: appointment || null,
             qualification_notes: qNotes,
+            ...formAnswers,
           }
         : {
             status: "disqualified",
             disqualification_reasons: reasons,
             disqualification_notes: dNotes,
             replacement_requested: replacement,
+            ...formAnswers,
           };
     const response = await fetch(`/api/leads/${lead.id}`, {
       method: "PATCH",
@@ -282,80 +343,113 @@ function LeadDrawer({
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <Info label="Location" value={`${lead.city}, ${lead.state} ${lead.zip}`} />
           <Info label="Utility / bill" value={`${lead.utility_provider || "—"} · ${formatMoney(lead.monthly_bill)}`} />
-          <Info label="Homeowner" value={lead.is_homeowner == null ? "Unknown" : lead.is_homeowner ? "Yes" : "No"} />
-          <Info label="Credit" value={`${lead.credit_tier || "—"} ${lead.credit_notes ? `· ${lead.credit_notes}` : ""}`} />
           <Info label="Campaign" value={lead.campaign_name || "—"} />
           <Info label="Ad set / ad" value={`${lead.adset_name || "—"} · ${lead.ad_name || "—"}`} />
           <Info label="Ad ID / source" value={`${lead.ad_id || "—"} · ${lead.source || "—"}`} />
           <Info label="Creative hook" value={lead.creative_hook || "—"} />
         </div>
+        {lead.credit_notes ? <p className="mt-3 text-sm text-[var(--muted)]">{lead.credit_notes}</p> : null}
 
-        <div className="mt-5 flex gap-2">
-          <button className={`btn ${mode === "qualified" ? "btn-primary" : "btn-secondary"}`} type="button" onClick={() => setMode("qualified")}>
-            Qualified
-          </button>
-          <button className={`btn ${mode === "disqualified" ? "btn-danger" : "btn-secondary"}`} type="button" onClick={() => setMode("disqualified")}>
-            Disqualified
-          </button>
+        <div className="mt-5 space-y-3">
+          <h3 className="font-semibold">Form answers</h3>
+          <p className="text-sm text-[var(--muted)]">These match the homeowner onboarding questions. Tap to confirm or correct what the lead submitted.</p>
+          <ChoiceGroup label="Owns home" options={OWNS_HOME_OPTIONS} value={ownsHome} onChange={setOwnsHome} />
+          <ChoiceGroup label="Monthly power bill" options={BILL_RANGES} value={billRange} onChange={setBillRange} />
+          <ChoiceGroup label="Roof sun exposure" options={SUN_EXPOSURE_OPTIONS} value={sunExposure} onChange={setSunExposure} />
+          <ChoiceGroup label="Credit score range" options={CREDIT_RANGE_OPTIONS} value={creditRange} onChange={setCreditRange} />
+          <ChoiceGroup label="Existing solar system" options={YES_NO_OPTIONS} value={existingSolar} onChange={setExistingSolar} />
+        </div>
+
+        <div className="mt-5">
+          <p className="lbl">Is this lead qualified?</p>
+          <div className="choice-row">
+            <button className={`choice ${mode === "qualified" ? "choice-on" : ""}`} type="button" aria-pressed={mode === "qualified"} onClick={() => chooseMode("qualified")}>
+              Qualified
+            </button>
+            <button className={`choice ${mode === "disqualified" ? "choice-bad" : ""}`} type="button" aria-pressed={mode === "disqualified"} onClick={() => chooseMode("disqualified")}>
+              Not qualified
+            </button>
+          </div>
         </div>
 
         {mode === "qualified" ? (
           <div className="mt-4 space-y-3">
             <div>
-              <label className="lbl">Qualification stage</label>
-              <select
-                className="field"
-                value={stage}
-                onChange={(event) => setStage(event.target.value as (typeof QUALIFICATION_STAGES)[number])}
-              >
-                {QUALIFICATION_STAGES.map((item) => (
-                  <option key={item}>{item}</option>
+              <p className="lbl">How did this lead qualify?</p>
+              <div className="choice-row">
+                {QUALIFICATION_ANSWERS.map((answer) => (
+                  <button
+                    key={answer}
+                    className={`choice ${answers.includes(answer) ? "choice-on" : ""}`}
+                    type="button"
+                    aria-pressed={answers.includes(answer)}
+                    onClick={() => toggleValue(answers, answer, setAnswers)}
+                  >
+                    {answer}
+                  </button>
                 ))}
-              </select>
-            </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <label className="lbl">Verified monthly bill</label>
-                <input className="field" value={bill} onChange={(event) => setBill(event.target.value)} />
-              </div>
-              <div>
-                <label className="lbl">Appointment date</label>
-                <input className="field" type="date" value={appointment} onChange={(event) => setAppointment(event.target.value)} />
               </div>
             </div>
             <div>
-              <label className="lbl">Roof / shade fit</label>
-              <input className="field" value={roof} onChange={(event) => setRoof(event.target.value)} />
+              <p className="lbl">Qualification stage</p>
+              <div className="choice-row">
+                {QUALIFICATION_STAGES.map((item) => (
+                  <button
+                    key={item}
+                    className={`choice ${stage === item ? "choice-on" : ""}`}
+                    type="button"
+                    aria-pressed={stage === item}
+                    onClick={() => setStage(item)}
+                  >
+                    {item}
+                  </button>
+                ))}
+              </div>
             </div>
             <div>
-              <label className="lbl">Credit / financing fit</label>
-              <input className="field" value={credit} onChange={(event) => setCredit(event.target.value)} />
+              <label className="lbl">Appointment date</label>
+              <input className="field" type="date" value={appointment} onChange={(event) => setAppointment(event.target.value)} />
             </div>
             <div>
               <label className="lbl">Notes</label>
               <textarea className="field min-h-24" value={qNotes} onChange={(event) => setQNotes(event.target.value)} />
             </div>
           </div>
-        ) : (
+        ) : null}
+
+        {mode === "disqualified" ? (
           <div className="mt-4 space-y-3">
-            <div className="grid gap-2">
-              {DISQUALIFICATION_REASONS.map((reason) => (
-                <label key={reason} className="flex items-center gap-2 rounded-xl border border-[var(--line)] px-3 py-2 text-sm">
-                  <input type="checkbox" checked={reasons.includes(reason)} onChange={() => toggleReason(reason)} />
-                  {reason}
-                </label>
-              ))}
+            <div>
+              <p className="lbl">Why is this lead not qualified? Choose every reason that applies.</p>
+              <div className="choice-row">
+                {DISQUALIFICATION_REASONS.map((reason) => (
+                  <button
+                    key={reason}
+                    className={`choice ${reasons.includes(reason) ? "choice-bad" : ""}`}
+                    type="button"
+                    aria-pressed={reasons.includes(reason)}
+                    onClick={() => toggleValue(reasons, reason, setReasons)}
+                  >
+                    {reason}
+                  </button>
+                ))}
+              </div>
             </div>
             <div>
-              <label className="lbl">Explanation</label>
+              <label className="lbl">Notes</label>
               <textarea className="field min-h-24" value={dNotes} onChange={(event) => setDNotes(event.target.value)} />
             </div>
-            <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={replacement} onChange={(event) => setReplacement(event.target.checked)} />
+            <label className="choice flex w-full items-center gap-3 text-sm">
+              <input
+                className="h-5 w-5 accent-[var(--emerald)]"
+                type="checkbox"
+                checked={replacement}
+                onChange={(event) => setReplacement(event.target.checked)}
+              />
               Request replacement review
             </label>
           </div>
-        )}
+        ) : null}
 
         {error ? <p className="mt-3 text-sm text-[var(--rose)]">{error}</p> : null}
         {saved ? <p className="mt-3 text-sm text-[var(--emerald)]">{saved}</p> : null}
@@ -386,6 +480,37 @@ function Info({ label, value }: { label: string; value: string }) {
     <div className="rounded-xl border border-[var(--line)] px-3 py-2">
       <p className="text-xs text-[var(--muted)]">{label}</p>
       <p className="text-sm">{value}</p>
+    </div>
+  );
+}
+
+function ChoiceGroup({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: readonly string[];
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <div>
+      <p className="lbl">{label}</p>
+      <div className="choice-row">
+        {options.map((option) => (
+          <button
+            key={option}
+            className={`choice ${value === option ? "choice-on" : ""}`}
+            type="button"
+            aria-pressed={value === option}
+            onClick={() => onChange(option)}
+          >
+            {option}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

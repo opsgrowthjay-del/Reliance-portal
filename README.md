@@ -23,6 +23,10 @@ env -u DATABASE_URL npm run dev
 
 Local development uses PGlite in `.pglite/`. Published hosting uses Postgres via `DATABASE_URL`.
 
+## Lead review
+
+Clients mark each lead Qualified or Not qualified with multiple-choice answers from the homeowner form: owns home, monthly bill range, roof sun, credit range, and existing solar. Qualified leads also get fit answers such as Homeowner and Monthly bill qualifies. Not qualified leads can take more than one reason, including Not the homeowner and Low energy bill.
+
 ## Inbound webhook
 
 `POST /api/webhooks/leads/:clientSlug`

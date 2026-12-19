@@ -41,6 +41,12 @@ export type LeadRecord = {
   credit_financing_fit: string;
   appointment_date: string | null;
   qualification_notes: string;
+  qualification_answers: string[];
+  form_owns_home: string;
+  form_bill_range: string;
+  form_sun_exposure: string;
+  form_credit_range: string;
+  form_existing_solar: string;
   disqualification_reasons: string[];
   disqualification_notes: string;
   replacement_requested: boolean;

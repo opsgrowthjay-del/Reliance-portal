@@ -1,4 +1,15 @@
-import { DISQUALIFICATION_REASONS, QUALIFICATION_STAGES, type LeadStatus } from "./constants";
+import {
+  BILL_RANGES,
+  CREDIT_RANGE_OPTIONS,
+  DISQUALIFICATION_REASONS,
+  LEGACY_DISQUALIFICATION_REASONS,
+  OWNS_HOME_OPTIONS,
+  QUALIFICATION_ANSWERS,
+  QUALIFICATION_STAGES,
+  SUN_EXPOSURE_OPTIONS,
+  YES_NO_OPTIONS,
+  type LeadStatus,
+} from "./constants";
 import { newId } from "./crypto";
 import { sql } from "./db";
 import type { LeadEvent, LeadRecord, SessionUser } from "./types";
@@ -8,7 +19,8 @@ const LEAD_COLUMNS = `
   l.utility_provider, l.monthly_bill, l.is_homeowner, l.credit_tier, l.credit_notes, l.submitted_at,
   l.campaign_name, l.adset_name, l.ad_name, l.ad_id, l.creative_hook, l.source, l.status,
   l.qualification_stage, l.verified_monthly_bill, l.roof_shade_fit, l.credit_financing_fit,
-  l.appointment_date, l.qualification_notes, l.disqualification_reasons, l.disqualification_notes,
+  l.appointment_date, l.qualification_notes, l.qualification_answers, l.form_owns_home, l.form_bill_range,
+  l.form_sun_exposure, l.form_credit_range, l.form_existing_solar, l.disqualification_reasons, l.disqualification_notes,
   l.replacement_requested, l.created_at, l.updated_at
 `;
 
@@ -18,11 +30,35 @@ function toIso(value: unknown): string {
   return Number.isNaN(parsed.getTime()) ? String(value) : parsed.toISOString();
 }
 
+function asStringArray(value: unknown): string[] {
+  if (Array.isArray(value)) return value.filter((item): item is string => typeof item === "string");
+  if (typeof value === "string" && value.trim()) {
+    try {
+      const parsed = JSON.parse(value) as unknown;
+      return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === "string") : [];
+    } catch {
+      return [];
+    }
+  }
+  return [];
+}
+
+function allowedChoice(value: string | undefined, options: readonly string[], fallback: string, label: string): string {
+  if (value == null || value === "") return fallback;
+  if (options.includes(value)) return value;
+  throw new Error(`Choose a valid ${label}`);
+}
+
 function normalizeLead(row: LeadRecord): LeadRecord {
-  const reasons = row.disqualification_reasons;
   return {
     ...row,
-    disqualification_reasons: Array.isArray(reasons) ? reasons : [],
+    disqualification_reasons: asStringArray(row.disqualification_reasons),
+    qualification_answers: asStringArray(row.qualification_answers),
+    form_owns_home: row.form_owns_home || "",
+    form_bill_range: row.form_bill_range || "",
+    form_sun_exposure: row.form_sun_exposure || "",
+    form_credit_range: row.form_credit_range || "",
+    form_existing_solar: row.form_existing_solar || "",
     submitted_at: toIso(row.submitted_at),
     created_at: toIso(row.created_at),
     updated_at: toIso(row.updated_at),
@@ -124,6 +160,12 @@ export type DispositionInput = {
   credit_financing_fit?: string;
   appointment_date?: string | null;
   qualification_notes?: string;
+  qualification_answers?: string[];
+  form_owns_home?: string;
+  form_bill_range?: string;
+  form_sun_exposure?: string;
+  form_credit_range?: string;
+  form_existing_solar?: string;
   disqualification_reasons?: string[];
   disqualification_notes?: string;
   replacement_requested?: boolean;
@@ -142,11 +184,15 @@ export async function updateLeadDisposition(
     if (!input.qualification_stage || !QUALIFICATION_STAGES.includes(input.qualification_stage as never)) {
       throw new Error("Choose a qualification stage");
     }
+    const answers = (input.qualification_answers ?? []).filter((answer) =>
+      QUALIFICATION_ANSWERS.includes(answer as never),
+    );
+    if (answers.length === 0) throw new Error("Choose how this lead qualified");
+    input.qualification_answers = answers;
   }
   if (input.status === "disqualified") {
-    const reasons = (input.disqualification_reasons ?? []).filter((reason) =>
-      DISQUALIFICATION_REASONS.includes(reason as never),
-    );
+    const allowed = new Set<string>([...DISQUALIFICATION_REASONS, ...LEGACY_DISQUALIFICATION_REASONS]);
+    const reasons = (input.disqualification_reasons ?? []).filter((reason) => allowed.has(reason));
     if (reasons.length === 0) throw new Error("Choose at least one disqualification reason");
     input.disqualification_reasons = reasons;
   }
@@ -156,6 +202,27 @@ export async function updateLeadDisposition(
 
   const appointment =
     input.appointment_date && /^\d{4}-\d{2}-\d{2}$/.test(input.appointment_date) ? input.appointment_date : null;
+  const formOwnsHome = allowedChoice(input.form_owns_home, OWNS_HOME_OPTIONS, existing.form_owns_home || "", "homeowner answer");
+  const formBillRange = allowedChoice(input.form_bill_range, BILL_RANGES, existing.form_bill_range || "", "monthly bill answer");
+  const formSunExposure = allowedChoice(
+    input.form_sun_exposure,
+    SUN_EXPOSURE_OPTIONS,
+    existing.form_sun_exposure || "",
+    "roof sun answer",
+  );
+  const formCreditRange = allowedChoice(
+    input.form_credit_range,
+    CREDIT_RANGE_OPTIONS,
+    existing.form_credit_range || "",
+    "credit answer",
+  );
+  const formExistingSolar = allowedChoice(
+    input.form_existing_solar,
+    YES_NO_OPTIONS,
+    existing.form_existing_solar || "",
+    "existing solar answer",
+  );
+  const isHomeowner = formOwnsHome === "Yes" ? true : formOwnsHome === "No" ? false : existing.is_homeowner;
 
   await sql(
     `update leads set
@@ -166,23 +233,37 @@ export async function updateLeadDisposition(
        credit_financing_fit = $6,
        appointment_date = $7,
        qualification_notes = $8,
-       disqualification_reasons = $9::jsonb,
-       disqualification_notes = $10,
-       replacement_requested = $11,
+       qualification_answers = $9::jsonb,
+       form_owns_home = $10,
+       form_bill_range = $11,
+       form_sun_exposure = $12,
+       form_credit_range = $13,
+       form_existing_solar = $14,
+       disqualification_reasons = $15::jsonb,
+       disqualification_notes = $16,
+       replacement_requested = $17,
+       is_homeowner = $18,
        updated_at = now()
-     where id = $1 and company_id = $12`,
+     where id = $1 and company_id = $19`,
     [
       leadId,
       input.status,
       input.status === "qualified" ? input.qualification_stage : null,
-      input.status === "qualified" ? input.verified_monthly_bill ?? null : null,
-      input.status === "qualified" ? (input.roof_shade_fit ?? "").slice(0, 500) : "",
-      input.status === "qualified" ? (input.credit_financing_fit ?? "").slice(0, 500) : "",
+      input.status === "qualified" ? input.verified_monthly_bill ?? existing.monthly_bill ?? null : null,
+      formSunExposure.slice(0, 500),
+      formCreditRange.slice(0, 500),
       input.status === "qualified" ? appointment : null,
       input.status === "qualified" ? (input.qualification_notes ?? "").slice(0, 4000) : "",
+      JSON.stringify(input.status === "qualified" ? input.qualification_answers ?? [] : []),
+      formOwnsHome.slice(0, 40),
+      formBillRange.slice(0, 40),
+      formSunExposure.slice(0, 40),
+      formCreditRange.slice(0, 40),
+      formExistingSolar.slice(0, 40),
       JSON.stringify(input.status === "disqualified" ? input.disqualification_reasons ?? [] : []),
       input.status === "disqualified" ? (input.disqualification_notes ?? "").slice(0, 4000) : "",
       input.status === "disqualified" ? Boolean(input.replacement_requested) : false,
+      isHomeowner,
       existing.company_id,
     ],
   );
@@ -190,7 +271,7 @@ export async function updateLeadDisposition(
   const note = (input.status === "qualified" ? input.qualification_notes : input.disqualification_notes)?.trim() ?? "";
   const summary =
     (input.status === "qualified"
-      ? `Marked Qualified · ${input.qualification_stage}`
+      ? `Marked Qualified · ${input.qualification_stage} · ${(input.qualification_answers ?? []).join(", ")}`
       : `Marked Disqualified · ${(input.disqualification_reasons ?? []).join(", ")}`) +
     (note ? ` · ${note.slice(0, 180)}` : "");
 
@@ -223,6 +304,11 @@ export type InboundLead = {
   is_homeowner: boolean | null;
   credit_tier: string;
   credit_notes: string;
+  form_owns_home?: string;
+  form_bill_range?: string;
+  form_sun_exposure?: string;
+  form_credit_range?: string;
+  form_existing_solar?: string;
   campaign_name: string;
   adset_name: string;
   ad_name: string;
@@ -239,11 +325,13 @@ export async function insertInboundLead(companyId: string, lead: InboundLead): P
     `insert into leads (
       id, company_id, full_name, phone, email, city, state, zip, utility_provider,
       monthly_bill, is_homeowner, credit_tier, credit_notes, submitted_at,
-      campaign_name, adset_name, ad_name, ad_id, creative_hook, source, status
+      campaign_name, adset_name, ad_name, ad_id, creative_hook, source, status,
+      form_owns_home, form_bill_range, form_sun_exposure, form_credit_range, form_existing_solar
     ) values (
       $1,$2,$3,$4,$5,$6,$7,$8,$9,
       $10,$11,$12,$13,$14,
-      $15,$16,$17,$18,$19,$20,'new'
+      $15,$16,$17,$18,$19,$20,'new',
+      $21,$22,$23,$24,$25
     )`,
     [
       id,
@@ -266,6 +354,11 @@ export async function insertInboundLead(companyId: string, lead: InboundLead): P
       lead.ad_id,
       lead.creative_hook,
       lead.source,
+      lead.form_owns_home ?? "",
+      lead.form_bill_range ?? "",
+      lead.form_sun_exposure ?? "",
+      lead.form_credit_range ?? "",
+      lead.form_existing_solar ?? "",
     ],
   );
   await sql(

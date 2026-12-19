@@ -179,6 +179,26 @@ function buildSignals(
       `${homeowner.count} ${clientName} lead${homeowner.count === 1 ? " was" : "s were"} not the homeowner. Add homeowner language to the primary text and exclude renter-heavy placements.`,
     );
   }
+  const lowBill = summary.disqualificationReasons.find((item) => item.reason === "Low energy bill");
+  if (lowBill && lowBill.count > 0) {
+    needsFixing.push(
+      `${lowBill.count} ${clientName} lead${lowBill.count === 1 ? " had" : "s had"} a low energy bill. Raise the bill qualifier on the form and call out the minimum bill in the ad.`,
+    );
+  }
+  const shaded = summary.disqualificationReasons.find((item) => item.reason === "Mostly shaded roof" || item.reason === "Shaded / roof issue");
+  if (shaded && shaded.count > 0) {
+    needsFixing.push(
+      `${shaded.count} ${clientName} lead${shaded.count === 1 ? " had" : "s had"} a mostly shaded roof. Ask the roof-sun question earlier and exclude heavily shaded areas from the creative promise.`,
+    );
+  }
+  const credit = summary.disqualificationReasons.find(
+    (item) => item.reason === "Credit didn't qualify" || item.reason === "Low credit / didn't qualify",
+  );
+  if (credit && credit.count > 0) {
+    needsFixing.push(
+      `${credit.count} ${clientName} lead${credit.count === 1 ? " did" : "s did"} not meet the credit floor. Keep the credit question on the form and avoid $0-down language that pulls weaker credit.`,
+    );
+  }
   const badPhone = summary.disqualificationReasons.find((item) => item.reason === "Invalid phone number");
   if (badPhone && badPhone.count > 0) {
     needsFixing.push(

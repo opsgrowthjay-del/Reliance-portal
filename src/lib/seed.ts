@@ -294,7 +294,7 @@ const SEED_LEADS: SeedLead[] = [
     hook: "Keep the house on when the monsoon knocks the grid out",
     source: "facebook",
     status: "disqualified",
-    reasons: ["Low credit / didn't qualify"],
+    reasons: ["Credit didn't qualify"],
     dqNotes: "Credit pull declined. Not a cash buyer.",
   },
   {
@@ -369,7 +369,7 @@ const SEED_LEADS: SeedLead[] = [
     hook: "Keep the house on when the monsoon knocks the grid out",
     source: "instagram",
     status: "disqualified",
-    reasons: ["Shaded / roof issue"],
+    reasons: ["Mostly shaded roof"],
     dqNotes: "Mature palo verde covers most of the south roof. Not a fit without tree removal.",
     replacement: true,
   },
@@ -678,7 +678,7 @@ const SEED_LEADS: SeedLead[] = [
     hook: "Florida homeowners can start solar with $0 down",
     source: "instagram",
     status: "disqualified",
-    reasons: ["Low credit / didn't qualify", "Other"],
+    reasons: ["Credit didn't qualify", "Low energy bill", "Other"],
     dqNotes: "Credit did not qualify and the roof is a flat modified bitumen with ponding.",
   },
   {
@@ -720,6 +720,7 @@ function appointmentDate(daysFromNow: number): string {
 export async function ensureSeeded(): Promise<void> {
   const existing = await query<{ count: string }>("select count(*)::text as count from companies");
   if (Number(existing[0]?.count ?? 0) > 0) {
+    await backfillFormAnswers();
     await ensureGlobalSecret();
     return;
   }
@@ -874,7 +875,70 @@ export async function ensureSeeded(): Promise<void> {
     }
   }
 
+  await backfillFormAnswers();
   await ensureGlobalSecret();
+}
+
+async function backfillFormAnswers(): Promise<void> {
+  await query(`
+    update leads
+    set form_owns_home = case
+      when is_homeowner is true then 'Yes'
+      when is_homeowner is false then 'No'
+      else form_owns_home
+    end
+    where coalesce(form_owns_home, '') = ''
+  `);
+  await query(`
+    update leads
+    set form_bill_range = case
+      when monthly_bill is null then form_bill_range
+      when monthly_bill < 100 then 'Under $100'
+      when monthly_bill < 150 then '$100-150'
+      when monthly_bill < 250 then '$150-250'
+      when monthly_bill < 350 then '$250-350'
+      else '$350+'
+    end
+    where coalesce(form_bill_range, '') = ''
+  `);
+  await query(`
+    update leads
+    set form_credit_range = case
+      when credit_tier ilike '%excellent%' or credit_tier ilike '%720%' then 'Excellent (720+)'
+      when credit_tier ilike '%good%' or credit_tier ilike '%680%' then 'Good (680-719)'
+      when credit_tier ilike '%fair%' or credit_tier ilike '%640%' then 'Fair (640-679)'
+      when credit_tier ilike '%poor%' or credit_tier ilike '%below%' or credit_tier ilike '%low%' then 'Below 640'
+      when coalesce(credit_tier, '') = '' then ''
+      else 'Not sure'
+    end
+    where coalesce(form_credit_range, '') = ''
+  `);
+  await query(`
+    update leads
+    set form_sun_exposure = case
+      when roof_shade_fit ilike '%mostly%' or roof_shade_fit ilike '%heavy%' or roof_shade_fit ilike '%shaded%' then 'Mostly shaded'
+      when roof_shade_fit ilike '%partial%' or roof_shade_fit ilike '%light shade%' or roof_shade_fit ilike '%shade%' then 'Partial shade'
+      when coalesce(roof_shade_fit, '') <> '' then 'Full sun'
+      when disqualification_reasons::text ilike '%Shaded%' or disqualification_reasons::text ilike '%Mostly shaded%' then 'Mostly shaded'
+      else 'Not sure'
+    end
+    where coalesce(form_sun_exposure, '') = ''
+  `);
+  await query(`
+    update leads
+    set form_existing_solar = 'No'
+    where coalesce(form_existing_solar, '') = ''
+  `);
+  await query(`
+    update leads
+    set qualification_answers = '["Homeowner","Monthly bill qualifies","Roof gets enough sun","Credit qualifies","In service area","No existing solar system","Single-family home"]'::jsonb
+    where status = 'qualified' and qualification_answers = '[]'::jsonb
+  `);
+  await query(`
+    update leads
+    set disqualification_reasons = replace(replace(disqualification_reasons::text, 'Low credit / didn''t qualify', 'Credit didn''t qualify'), 'Shaded / roof issue', 'Mostly shaded roof')::jsonb
+    where disqualification_reasons::text ilike '%Low credit%' or disqualification_reasons::text ilike '%Shaded / roof%'
+  `);
 }
 
 async function ensureGlobalSecret(): Promise<void> {
