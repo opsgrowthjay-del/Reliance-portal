@@ -1,0 +1,149 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #071018;
+  --bg-elev: #0d1a24;
+  --bg-card: #12202c;
+  --line: #243646;
+  --text: #e8eef4;
+  --muted: #93a4b5;
+  --emerald: #1fbf8a;
+  --emerald-dim: #143d32;
+  --amber: #e0b15a;
+  --rose: #e07a7a;
+  --navy: #8fb4d4;
+}
+
+@theme inline {
+  --color-background: var(--bg);
+  --color-foreground: var(--text);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--text);
+}
+
+body {
+  font-family: var(--font-geist-sans), "Segoe UI", sans-serif;
+  background-image:
+    radial-gradient(circle at top left, rgba(31, 191, 138, 0.08), transparent 28%),
+    linear-gradient(180deg, #08131c 0%, #071018 100%);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+a {
+  color: inherit;
+}
+
+.shell {
+  width: min(1180px, calc(100% - 24px));
+  margin: 0 auto;
+}
+
+.card {
+  background: color-mix(in srgb, var(--bg-card) 92%, black);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 0.2rem 0.6rem;
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.badge-new {
+  background: rgba(143, 180, 212, 0.14);
+  color: #c5ddf0;
+}
+
+.badge-qualified {
+  background: rgba(31, 191, 138, 0.16);
+  color: #8eefc8;
+}
+
+.badge-disqualified {
+  background: rgba(224, 122, 122, 0.16);
+  color: #f0b4b4;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 42px;
+  border-radius: 12px;
+  padding: 0.55rem 0.9rem;
+  border: 1px solid transparent;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: var(--emerald);
+  color: #042016;
+}
+
+.btn-secondary {
+  background: transparent;
+  border-color: var(--line);
+  color: var(--text);
+}
+
+.btn-danger {
+  background: rgba(224, 122, 122, 0.14);
+  color: #f3c2c2;
+  border-color: rgba(224, 122, 122, 0.3);
+}
+
+.field {
+  width: 100%;
+  min-height: 44px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: #0b1720;
+  color: var(--text);
+  padding: 0.65rem 0.8rem;
+}
+
+.field:focus {
+  outline: 2px solid rgba(31, 191, 138, 0.45);
+  border-color: var(--emerald);
+}
+
+label.lbl {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--muted);
+  margin-bottom: 0.35rem;
+}
