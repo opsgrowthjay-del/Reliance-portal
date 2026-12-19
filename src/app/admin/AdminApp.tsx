@@ -337,41 +337,72 @@ function QualityPanel({
             </div>
           </section>
 
-          <section className="card overflow-x-auto p-4">
+          <section className="card p-4">
             <h2 className="font-semibold">Facebook campaign / ad set / ad</h2>
-            <table className="mt-3 w-full min-w-[760px] text-left text-sm">
-              <thead className="text-[var(--muted)]">
-                <tr>
-                  <th className="py-2 pr-3">Campaign</th>
-                  <th className="py-2 pr-3">Ad set</th>
-                  <th className="py-2 pr-3">Ad</th>
-                  <th className="py-2 pr-3">Leads</th>
-                  <th className="py-2 pr-3">Qualified</th>
-                  <th className="py-2 pr-3">Disqualified</th>
-                  <th className="py-2">Top DQ reasons</th>
-                </tr>
-              </thead>
-              <tbody>
-                {report.ads.map((ad) => (
-                  <tr key={`${ad.ad_id}-${ad.ad_name}`} className="border-t border-[var(--line)]">
-                    <td className="py-2 pr-3">{ad.campaign_name}</td>
-                    <td className="py-2 pr-3">{ad.adset_name}</td>
-                    <td className="py-2 pr-3">
-                      {ad.ad_name}
-                      <div className="text-xs text-[var(--muted)]">{ad.creative_hook}</div>
-                    </td>
-                    <td className="py-2 pr-3">{ad.leads}</td>
-                    <td className="py-2 pr-3">
-                      {ad.qualified} · {ad.qualifiedRate}%
-                    </td>
-                    <td className="py-2 pr-3">{ad.disqualified}</td>
-                    <td className="py-2">
-                      {ad.topDisqualificationReasons.map((item) => `${item.reason} (${item.count})`).join(", ") || "—"}
-                    </td>
+            <div className="mt-3 space-y-3 md:hidden">
+              {report.ads.map((ad) => (
+                <article key={`${ad.ad_id}-${ad.ad_name}`} className="rounded-xl border border-[var(--line)] p-3">
+                  <p className="font-semibold">{ad.ad_name}</p>
+                  <p className="mt-1 text-sm text-[var(--muted)]">{ad.creative_hook}</p>
+                  <p className="mt-2 text-sm">{ad.campaign_name}</p>
+                  <p className="text-sm text-[var(--body)]">{ad.adset_name}</p>
+                  <dl className="mt-3 grid grid-cols-3 gap-2 text-sm">
+                    <div>
+                      <dt className="text-xs text-[var(--muted)]">Leads</dt>
+                      <dd>{ad.leads}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-[var(--muted)]">Qualified</dt>
+                      <dd>
+                        {ad.qualified} · {ad.qualifiedRate}%
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-[var(--muted)]">Disqualified</dt>
+                      <dd>{ad.disqualified}</dd>
+                    </div>
+                  </dl>
+                  <p className="mt-2 text-sm text-[var(--muted)]">
+                    Top DQ reasons: {ad.topDisqualificationReasons.map((item) => `${item.reason} (${item.count})`).join(", ") || "—"}
+                  </p>
+                </article>
+              ))}
+            </div>
+            <div className="mt-3 hidden overflow-x-auto md:block">
+              <table className="w-full min-w-[760px] text-left text-sm">
+                <thead className="text-[var(--muted)]">
+                  <tr>
+                    <th className="py-2 pr-3">Campaign</th>
+                    <th className="py-2 pr-3">Ad set</th>
+                    <th className="py-2 pr-3">Ad</th>
+                    <th className="py-2 pr-3">Leads</th>
+                    <th className="py-2 pr-3">Qualified</th>
+                    <th className="py-2 pr-3">Disqualified</th>
+                    <th className="py-2">Top DQ reasons</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {report.ads.map((ad) => (
+                    <tr key={`${ad.ad_id}-${ad.ad_name}`} className="border-t border-[var(--line)]">
+                      <td className="py-2 pr-3">{ad.campaign_name}</td>
+                      <td className="py-2 pr-3">{ad.adset_name}</td>
+                      <td className="py-2 pr-3">
+                        {ad.ad_name}
+                        <div className="text-xs text-[var(--muted)]">{ad.creative_hook}</div>
+                      </td>
+                      <td className="py-2 pr-3">{ad.leads}</td>
+                      <td className="py-2 pr-3">
+                        {ad.qualified} · {ad.qualifiedRate}%
+                      </td>
+                      <td className="py-2 pr-3">{ad.disqualified}</td>
+                      <td className="py-2">
+                        {ad.topDisqualificationReasons.map((item) => `${item.reason} (${item.count})`).join(", ") || "—"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </section>
 
           <section className="card p-4">
@@ -551,7 +582,7 @@ function ClientsPanel({
               <CopyRow label="Webhook secret" value={company.webhook_secret} onCopy={copy} />
               <div>
                 <p className="lbl">Sample cURL / GoHighLevel JSON</p>
-                <pre className="overflow-x-auto rounded-xl border border-[var(--line)] bg-[#101729] p-3 font-mono text-xs whitespace-pre-wrap">
+                <pre className="curl-block rounded-xl border border-[var(--line)] bg-[#101729] p-3 font-mono text-xs">
                   {curl}
                 </pre>
                 <button className="btn btn-secondary mt-2" type="button" onClick={() => void copy(curl)}>

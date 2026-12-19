@@ -327,7 +327,8 @@ function LeadDrawer({
 
   return (
     <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/55 p-0 sm:items-center sm:p-6">
-      <div className="card max-h-[94vh] w-full max-w-2xl overflow-y-auto rounded-b-none p-5 sm:rounded-[18px]">
+      <div className="card review-sheet max-w-2xl rounded-b-none sm:rounded-[18px]">
+        <div className="review-sheet-body">
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-xs tracking-[0.16em] text-[var(--blue-light)] uppercase">Lead review</p>
@@ -452,12 +453,6 @@ function LeadDrawer({
           </div>
         ) : null}
 
-        {error ? <p className="mt-3 text-sm text-[var(--rose)]">{error}</p> : null}
-        {saved ? <p className="mt-3 text-sm text-[var(--success)]">{saved}</p> : null}
-        <button className="btn btn-primary mt-4 w-full" type="button" disabled={busy} onClick={() => void save()}>
-          {busy ? "Saving…" : "Save disposition"}
-        </button>
-
         <div className="mt-6">
           <h3 className="font-semibold">Edit history</h3>
           <div className="mt-3 space-y-2">
@@ -470,6 +465,14 @@ function LeadDrawer({
               </div>
             ))}
           </div>
+        </div>
+        </div>
+        <div className="review-sheet-save">
+          {error ? <p className="mb-2 text-sm text-[var(--rose)]">{error}</p> : null}
+          {saved ? <p className="mb-2 text-sm text-[var(--success)]">{saved}</p> : null}
+          <button className="btn btn-primary w-full" type="button" disabled={busy} onClick={() => void save()}>
+            {busy ? "Saving…" : "Save disposition"}
+          </button>
         </div>
       </div>
     </div>
