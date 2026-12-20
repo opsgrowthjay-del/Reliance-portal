@@ -59,7 +59,7 @@ export const DEMO_ACCOUNTS = [
     label: "Reliance Admin",
     email: "admin@leadreliance.demo",
     password: "AdminDemo123!",
-    description: "See every installer, webhook, and daily quality report.",
+    description: "See every installer and the daily quality report.",
   },
   {
     key: "sunpeak",

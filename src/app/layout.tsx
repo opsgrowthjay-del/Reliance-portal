@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import { TapFeedback } from "./TapFeedback";
 import "./globals.css";
 
 const inter = localFont({
@@ -36,7 +37,13 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`${inter.variable} antialiased`}>{children}</body>
+      <body className={`${inter.variable} antialiased`}>
+        <a className="skip-link" href="#main">
+          Skip to main content
+        </a>
+        <TapFeedback />
+        {children}
+      </body>
     </html>
   );
 }

@@ -9,13 +9,14 @@ export function LoginForm() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
 
   async function finish(response: Response) {
     const data = (await response.json()) as { error?: string; user?: { role: string } };
     if (!response.ok || !data.user) {
-      setError(data.error || "Unable to sign in");
+      setError(plainSignInError(data.error));
       return;
     }
     router.replace(data.user.role === "admin" ? "/admin" : "/portal");
@@ -48,30 +49,30 @@ export function LoginForm() {
   }
 
   return (
-    <main className="shell py-8 sm:py-14">
+    <main id="main" className="shell py-8 sm:py-14">
       <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
         <section className="card p-6 sm:p-8">
           <BrandMark
             size="lg"
             kicker="Reliance"
             title="Reliance Client Portal"
-            detail="Exclusive homeowner leads, reviewed in your own portal."
+            detail="Review your homeowner leads."
           />
-          <p className="mt-4 max-w-xl text-[var(--body)]">
-            Installers review only their own leads, mark quality, and send disposition notes back to the exact Meta ad
-            that generated the inquiry. This preview is running on sample data.
+          <p className="help mt-4 max-w-xl">
+            Sign in, open a lead, and tap whether it is a good lead or not a good fit. This preview uses sample leads.
           </p>
 
           <form className="mt-8 space-y-4" onSubmit={onSubmit}>
             <div>
               <label className="lbl" htmlFor="email">
-                Company email
+                Email
               </label>
               <input
                 id="email"
                 className="field"
                 type="email"
                 autoComplete="username"
+                inputMode="email"
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 required
@@ -84,52 +85,63 @@ export function LoginForm() {
               <input
                 id="password"
                 className="field"
-                type="password"
+                type={showPassword ? "text" : "password"}
                 autoComplete="current-password"
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 required
               />
+              <button
+                className="btn btn-secondary mt-2"
+                type="button"
+                aria-pressed={showPassword}
+                onClick={() => setShowPassword((current) => !current)}
+              >
+                {showPassword ? "Hide password" : "Show password"}
+              </button>
             </div>
-            {error ? <p className="text-sm text-[var(--rose)]">{error}</p> : null}
+            {error ? (
+              <p className="text-[var(--rose)]" role="alert">
+                {error}
+              </p>
+            ) : null}
             <button className="btn btn-primary w-full" disabled={Boolean(busy)} type="submit">
               {busy === "login" ? "Signing in…" : "Sign in"}
             </button>
           </form>
         </section>
 
-        <section className="card p-6 sm:p-8">
-          <h2 className="text-lg font-semibold">Sample logins</h2>
-          <p className="mt-2 text-sm text-[var(--muted)]">
-            Use a one-click demo session or type the sample credentials. Each installer account is isolated from the other.
-          </p>
+        <section className="card p-6 sm:p-8" aria-labelledby="sample-logins">
+          <h2 id="sample-logins" className="text-xl font-semibold">
+            Try a sample account
+          </h2>
+          <p className="help mt-2">Tap one button to open that account. You do not need to type a password.</p>
           <div className="mt-5 space-y-3">
             {DEMO_ACCOUNTS.map((account) => (
-              <div key={account.key} className="rounded-2xl border border-[var(--line)] bg-[#101729] p-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <p className="font-semibold">{account.label}</p>
-                    <p className="mt-1 text-sm text-[var(--muted)]">{account.description}</p>
-                    <p className="mt-2 font-mono text-xs text-[var(--navy)]">
-                      {account.email}
-                      <br />
-                      {account.password}
-                    </p>
-                  </div>
-                  <button
-                    className="btn btn-secondary shrink-0"
-                    type="button"
-                    disabled={Boolean(busy)}
-                    onClick={() => demo(account.key)}
-                  >
-                    {busy === account.key ? "Opening…" : "Open"}
-                  </button>
-                </div>
-              </div>
+              <button
+                key={account.key}
+                className="btn btn-secondary w-full"
+                type="button"
+                disabled={Boolean(busy)}
+                onClick={() => demo(account.key)}
+              >
+                {busy === account.key ? `Opening ${account.label}…` : `Open ${account.label}`}
+              </button>
             ))}
           </div>
+          <p className="help mt-4">Each installer only sees their own leads.</p>
         </section>
       </div>
     </main>
   );
+}
+
+function plainSignInError(message?: string): string {
+  if (!message || message === "Invalid email or password") {
+    return "That email or password did not match. Please try again.";
+  }
+  if (message === "Unable to sign in" || message === "Unable to start demo session") {
+    return "Sign in did not work. Please try again.";
+  }
+  return message;
 }

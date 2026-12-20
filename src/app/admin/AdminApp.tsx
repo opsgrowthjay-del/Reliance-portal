@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { formatWhen } from "@/lib/format";
+import { formatWhen, statusLabel } from "@/lib/format";
 import type { SessionUser } from "@/lib/types";
 import { samplePayloadForSlug } from "@/lib/webhook";
 import { BrandMark } from "../BrandMark";
@@ -148,7 +148,7 @@ export function AdminApp({ user }: { user: SessionUser }) {
           <BrandMark
             kicker="Reliance Client Portal"
             title="Pay-per-lead operations"
-            detail={`${user.name} · sample data preview · cross-client quality and webhook control`}
+            detail={`${user.name} · sample data · daily lead quality and company setup`}
           />
           <button className="btn btn-secondary" type="button" onClick={() => void logout()}>
             Sign out
@@ -156,12 +156,13 @@ export function AdminApp({ user }: { user: SessionUser }) {
         </div>
       </header>
 
-      <main className="shell mt-5 space-y-4">
-        <div className="flex flex-wrap gap-2">
+      <main id="main" className="shell mt-5 space-y-4">
+        <p className="help">Choose a section. The selected button turns blue.</p>
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Admin sections">
           {(
             [
-              ["quality", "Daily quality"],
-              ["clients", "Clients & webhooks"],
+              ["quality", "Daily report"],
+              ["clients", "Companies"],
               ["leads", "All leads"],
             ] as [Tab, string][]
           ).map(([key, label]) => (
@@ -169,6 +170,7 @@ export function AdminApp({ user }: { user: SessionUser }) {
               key={key}
               className={`btn ${tab === key ? "btn-primary" : "btn-secondary"}`}
               type="button"
+              aria-pressed={tab === key}
               onClick={() => {
                 setTab(key);
                 setMessage("");
@@ -180,8 +182,8 @@ export function AdminApp({ user }: { user: SessionUser }) {
           ))}
         </div>
 
-        {error ? <p className="text-sm text-[var(--rose)]">{error}</p> : null}
-        {message ? <p className="text-sm text-[var(--success)]">{message}</p> : null}
+        {error ? <p className="text-[var(--rose)]" role="alert">{error}</p> : null}
+        {message ? <p className="text-[var(--success)]" role="status">{message}</p> : null}
 
         {tab === "quality" ? (
           <QualityPanel
@@ -210,8 +212,11 @@ export function AdminApp({ user }: { user: SessionUser }) {
 
         {tab === "leads" ? (
           <section className="space-y-3">
-            <select className="field max-w-sm" value={clientId} onChange={(event) => setClientId(event.target.value)}>
-              <option value="">All clients</option>
+            <label className="lbl" htmlFor="lead-company">
+              Company
+            </label>
+            <select id="lead-company" className="field max-w-sm" value={clientId} onChange={(event) => setClientId(event.target.value)}>
+              <option value="">All companies</option>
               {companies.map((company) => (
                 <option key={company.id} value={company.id}>
                   {company.name}
@@ -230,7 +235,7 @@ export function AdminApp({ user }: { user: SessionUser }) {
                     </p>
                   </div>
                   <div className="text-right">
-                    <span className={`badge badge-${lead.status}`}>{lead.status}</span>
+                    <span className={`badge badge-${lead.status}`}>{statusLabel(lead.status)}</span>
                     <p className="mt-1 text-xs text-[var(--muted)]">{formatWhen(lead.submitted_at)}</p>
                   </div>
                 </div>
@@ -265,39 +270,52 @@ function QualityPanel({
 
   return (
     <div className="space-y-4">
-      <section className="card flex flex-wrap gap-3 p-4">
-        {[
-          ["today", "Today"],
-          ["7d", "Last 7 days"],
-          ["30d", "Last 30 days"],
-        ].map(([value, label]) => (
-          <button key={value} className={`btn ${range === value ? "btn-primary" : "btn-secondary"}`} type="button" onClick={() => onRange(value)}>
-            {label}
-          </button>
-        ))}
-        <select className="field max-w-xs" value={clientId} onChange={(event) => onClient(event.target.value)}>
-          <option value="">All clients</option>
-          {companies.map((company) => (
-            <option key={company.id} value={company.id}>
-              {company.name}
-            </option>
+      <section className="card space-y-3 p-4">
+        <div className="flex flex-wrap gap-2">
+          {[
+            ["today", "Today"],
+            ["7d", "Last 7 days"],
+            ["30d", "Last 30 days"],
+          ].map(([value, label]) => (
+            <button
+              key={value}
+              className={`btn ${range === value ? "btn-primary" : "btn-secondary"}`}
+              type="button"
+              aria-pressed={range === value}
+              onClick={() => onRange(value)}
+            >
+              {label}
+            </button>
           ))}
-        </select>
+        </div>
+        <div>
+          <label className="lbl" htmlFor="report-company">
+            Company
+          </label>
+          <select id="report-company" className="field" value={clientId} onChange={(event) => onClient(event.target.value)}>
+            <option value="">All companies</option>
+            {companies.map((company) => (
+              <option key={company.id} value={company.id}>
+                {company.name}
+              </option>
+            ))}
+          </select>
+        </div>
       </section>
 
       {report ? (
         <>
           <section className="grid grid-cols-2 gap-3 lg:grid-cols-5">
             <Metric label="Total leads" value={String(report.totals.leads)} />
-            <Metric label="Qualified" value={`${report.totals.qualified} · ${report.totals.qualifiedRate}%`} />
-            <Metric label="Disqualified" value={`${report.totals.disqualified} · ${report.totals.disqualifiedRate}%`} />
-            <Metric label="Pending" value={String(report.totals.pending)} />
-            <Metric label="Range" value={`${report.range.from} to ${report.range.to}`} />
+            <Metric label="Good leads" value={`${report.totals.qualified} · ${report.totals.qualifiedRate}%`} />
+            <Metric label="Not a good fit" value={`${report.totals.disqualified} · ${report.totals.disqualifiedRate}%`} />
+            <Metric label="Still waiting" value={String(report.totals.pending)} />
+            <Metric label="Dates" value={`${report.range.from} to ${report.range.to}`} />
           </section>
 
           <section className="grid gap-4 lg:grid-cols-2">
             <div className="card p-4">
-              <h2 className="font-semibold">Top disqualification reasons</h2>
+              <h2 className="font-semibold">Top reasons leads were not a good fit</h2>
               <div className="mt-3 space-y-2">
                 {report.disqualificationReasons.map((item) => (
                   <div key={item.reason}>
@@ -310,11 +328,11 @@ function QualityPanel({
                     </div>
                   </div>
                 ))}
-                {report.disqualificationReasons.length === 0 ? <p className="text-sm text-[var(--muted)]">No disqualifications in this range.</p> : null}
+                {report.disqualificationReasons.length === 0 ? <p className="help">No leads were marked not a good fit in this range.</p> : null}
               </div>
             </div>
             <div className="card p-4">
-              <h2 className="font-semibold">Creative & targeting signals</h2>
+              <h2 className="font-semibold">What is working and what needs a fix</h2>
               <div className="mt-3 space-y-4">
                 {report.clients.map((client) => (
                   <div key={client.clientId}>
@@ -338,7 +356,7 @@ function QualityPanel({
           </section>
 
           <section className="card p-4">
-            <h2 className="font-semibold">Facebook campaign / ad set / ad</h2>
+            <h2 className="font-semibold">How each ad is doing</h2>
             <div className="mt-3 space-y-3 md:hidden">
               {report.ads.map((ad) => (
                 <article key={`${ad.ad_id}-${ad.ad_name}`} className="rounded-xl border border-[var(--line)] p-3">
@@ -352,18 +370,18 @@ function QualityPanel({
                       <dd>{ad.leads}</dd>
                     </div>
                     <div>
-                      <dt className="text-xs text-[var(--muted)]">Qualified</dt>
+                      <dt className="text-xs text-[var(--muted)]">Good leads</dt>
                       <dd>
                         {ad.qualified} · {ad.qualifiedRate}%
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-xs text-[var(--muted)]">Disqualified</dt>
+                      <dt className="text-xs text-[var(--muted)]">Not a fit</dt>
                       <dd>{ad.disqualified}</dd>
                     </div>
                   </dl>
                   <p className="mt-2 text-sm text-[var(--muted)]">
-                    Top DQ reasons: {ad.topDisqualificationReasons.map((item) => `${item.reason} (${item.count})`).join(", ") || "—"}
+                    Top reasons: {ad.topDisqualificationReasons.map((item) => `${item.reason} (${item.count})`).join(", ") || "None yet"}
                   </p>
                 </article>
               ))}
@@ -376,9 +394,9 @@ function QualityPanel({
                     <th className="py-2 pr-3">Ad set</th>
                     <th className="py-2 pr-3">Ad</th>
                     <th className="py-2 pr-3">Leads</th>
-                    <th className="py-2 pr-3">Qualified</th>
-                    <th className="py-2 pr-3">Disqualified</th>
-                    <th className="py-2">Top DQ reasons</th>
+                    <th className="py-2 pr-3">Good leads</th>
+                    <th className="py-2 pr-3">Not a fit</th>
+                    <th className="py-2">Top reasons</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -406,7 +424,7 @@ function QualityPanel({
           </section>
 
           <section className="card p-4">
-            <h2 className="font-semibold">Client feedback notes</h2>
+            <h2 className="font-semibold">Notes from installers</h2>
             <div className="mt-3 space-y-2">
               {report.clients.flatMap((client) =>
                 client.feedbackNotes.map((note) => (
@@ -529,26 +547,41 @@ function ClientsPanel({
   return (
     <div className="space-y-4">
       <section className="card p-4">
-        <h2 className="font-semibold">Global admin webhook secret</h2>
-        <p className="mt-1 text-sm text-[var(--muted)]">
-          Accepted on every client webhook and on the daily summary API. Source: {secretSource || "generated"}.
+        <h2 className="font-semibold">Shared incoming-lead password</h2>
+        <p className="help mt-1">
+          Use this password when a form sends leads into the portal. Source: {secretSource || "generated"}.
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
           <code className="rounded-xl border border-[var(--line)] px-3 py-2 font-mono text-xs break-all">{globalSecret}</code>
           <button className="btn btn-secondary" type="button" onClick={() => void copy(globalSecret)}>
-            Copy secret
+            Copy password
           </button>
         </div>
       </section>
 
       <section className="card p-4">
-        <h2 className="font-semibold">Create client company</h2>
+        <h2 className="font-semibold">Add a company</h2>
         <form className="mt-3 grid gap-3 md:grid-cols-2" onSubmit={(event) => void createClient(event)}>
-          <input className="field" placeholder="Company name" value={name} onChange={(event) => setName(event.target.value)} required />
-          <input className="field" placeholder="Service area" value={serviceArea} onChange={(event) => setServiceArea(event.target.value)} />
-          <input className="field" placeholder="Client user name" value={userName} onChange={(event) => setUserName(event.target.value)} />
-          <input className="field" placeholder="Client email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
-          <input className="field" placeholder="Temporary password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} required />
+          <div>
+            <label className="lbl" htmlFor="company-name">Company name</label>
+            <input id="company-name" className="field" value={name} onChange={(event) => setName(event.target.value)} required />
+          </div>
+          <div>
+            <label className="lbl" htmlFor="service-area">Service area</label>
+            <input id="service-area" className="field" value={serviceArea} onChange={(event) => setServiceArea(event.target.value)} />
+          </div>
+          <div>
+            <label className="lbl" htmlFor="client-user-name">Person&apos;s name</label>
+            <input id="client-user-name" className="field" value={userName} onChange={(event) => setUserName(event.target.value)} />
+          </div>
+          <div>
+            <label className="lbl" htmlFor="client-email">Email</label>
+            <input id="client-email" className="field" type="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
+          </div>
+          <div>
+            <label className="lbl" htmlFor="client-password">Temporary password</label>
+            <input id="client-password" className="field" type="password" value={password} onChange={(event) => setPassword(event.target.value)} required />
+          </div>
           <button className="btn btn-primary" type="submit">
             Create client
           </button>
@@ -564,12 +597,12 @@ function ClientsPanel({
               <div>
                 <h2 className="text-lg font-semibold">{company.name}</h2>
                 <p className="text-sm text-[var(--muted)]">
-                  {company.service_area} · {company.lead_count} leads · {company.pending_count} pending · {company.user_count} users
+                  {company.service_area} · {company.lead_count} leads · {company.pending_count} waiting · {company.user_count} users
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
                 <button className="btn btn-secondary" type="button" onClick={() => void rotate(company.id)}>
-                  Rotate secret
+                  Make a new password
                 </button>
                 <button className="btn btn-primary" type="button" onClick={() => void sendTest(company.id)}>
                   Send test lead
@@ -578,15 +611,15 @@ function ClientsPanel({
             </div>
             {cardMessage[company.id] ? <p className="mt-3 text-sm text-[var(--success)]">{cardMessage[company.id]}</p> : null}
             <div className="mt-4 space-y-3">
-              <CopyRow label="Webhook URL" value={url} onCopy={copy} />
-              <CopyRow label="Webhook secret" value={company.webhook_secret} onCopy={copy} />
+              <CopyRow label="Incoming lead address" value={url} onCopy={copy} />
+              <CopyRow label="Incoming lead password" value={company.webhook_secret} onCopy={copy} />
               <div>
-                <p className="lbl">Sample cURL / GoHighLevel JSON</p>
+                <p className="lbl">Sample connection text</p>
                 <pre className="curl-block rounded-xl border border-[var(--line)] bg-[#101729] p-3 font-mono text-xs">
                   {curl}
                 </pre>
                 <button className="btn btn-secondary mt-2" type="button" onClick={() => void copy(curl)}>
-                  Copy cURL
+                  Copy sample
                 </button>
               </div>
               <div className="grid gap-2 md:grid-cols-4">
@@ -638,7 +671,7 @@ function CopyRow({ label, value, onCopy }: { label: string; value: string; onCop
 function Metric({ label, value }: { label: string; value: string }) {
   return (
     <div className="card p-4">
-      <p className="text-xs tracking-wide text-[var(--muted)] uppercase">{label}</p>
+      <p className="text-sm font-semibold text-[var(--body)]">{label}</p>
       <p className="mt-1 text-base font-semibold break-words sm:text-lg">{value}</p>
     </div>
   );

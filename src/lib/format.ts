@@ -17,7 +17,8 @@ export function formatMoney(value: string | number | null | undefined): string {
 }
 
 export function statusLabel(status: string): string {
-  if (status === "qualified") return "Qualified";
-  if (status === "disqualified") return "Disqualified";
-  return "New";
+  if (status === "qualified") return "Good lead";
+  if (status === "disqualified") return "Not a good fit";
+  if (status === "new") return "Needs review";
+  return status;
 }
