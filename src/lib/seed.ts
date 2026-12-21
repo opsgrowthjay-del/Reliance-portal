@@ -1,5 +1,5 @@
 import { DEMO_ACCOUNTS } from "./constants";
-import { newId, newWebhookSecret } from "./crypto";
+import { newId, newWebhookSecret, randomToken } from "./crypto";
 import { query } from "./db";
 import { hashPassword } from "./password";
 
@@ -770,17 +770,17 @@ export async function ensureSeeded(): Promise<void> {
     [
       adminId,
       admin.email,
-      await hashPassword(admin.password),
+      await hashPassword(randomToken()),
       "Reliance Admin",
       sunpeakUserId,
       sunpeakId,
       sunpeak.email,
-      await hashPassword(sunpeak.password),
+      await hashPassword(randomToken()),
       "SunPeak Solar Ops",
       harborUserId,
       harborId,
       harbor.email,
-      await hashPassword(harbor.password),
+      await hashPassword(randomToken()),
       "BrightHarbor Lead Desk",
     ],
   );

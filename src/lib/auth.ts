@@ -42,6 +42,11 @@ export async function findUserByEmail(email: string): Promise<UserRow | null> {
   return rows[0] ?? null;
 }
 
+export async function getSessionUserByEmail(email: string): Promise<SessionUser | null> {
+  const user = await findUserByEmail(email);
+  return user ? mapUser(user) : null;
+}
+
 export async function authenticate(email: string, password: string): Promise<SessionUser | null> {
   const user = await findUserByEmail(email);
   if (!user) return null;

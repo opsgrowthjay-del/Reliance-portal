@@ -58,7 +58,6 @@ export const DEMO_ACCOUNTS = [
     role: "admin" as const,
     label: "Reliance Admin",
     email: "admin@leadreliance.demo",
-    password: "AdminDemo123!",
     description: "See every installer and the daily quality report.",
   },
   {
@@ -66,7 +65,6 @@ export const DEMO_ACCOUNTS = [
     role: "client" as const,
     label: "SunPeak Solar",
     email: "ops@sunpeaksolar.demo",
-    password: "ClientDemo123!",
     description: "Arizona installer. Reviews only SunPeak leads.",
   },
   {
@@ -74,7 +72,6 @@ export const DEMO_ACCOUNTS = [
     role: "client" as const,
     label: "BrightHarbor Energy",
     email: "leads@brightharbor.demo",
-    password: "HarborDemo123!",
     description: "Florida installer. Reviews only BrightHarbor leads.",
   },
 ] as const;

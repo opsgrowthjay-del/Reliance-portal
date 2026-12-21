@@ -6,13 +6,7 @@ This preview runs on sample data.
 
 ## Sample logins
 
-| Role | Email | Password |
-| --- | --- | --- |
-| Admin | admin@leadreliance.demo | AdminDemo123! |
-| SunPeak Solar | ops@sunpeaksolar.demo | ClientDemo123! |
-| BrightHarbor Energy | leads@brightharbor.demo | HarborDemo123! |
-
-The login page also has one-click demo buttons.
+The login page has one-click buttons for the sample admin, SunPeak Solar, and BrightHarbor Energy accounts. Each installer only sees their own leads.
 
 ## Local run
 
