@@ -1,7 +1,7 @@
 import { DEMO_ACCOUNTS } from "./constants";
 import { newId, newWebhookSecret, randomToken } from "./crypto";
 import { query } from "./db";
-import { hashPassword } from "./password";
+import { hashPassword, verifyPassword } from "./password";
 
 type SeedLead = {
   company: "sunpeak" | "brightharbor";
@@ -727,6 +727,7 @@ export async function ensureSeeded(): Promise<void> {
     ]);
     await backfillFormAnswers();
     await ensureGlobalSecret();
+    await applyAdminPassword();
     return;
   }
 
@@ -882,6 +883,7 @@ export async function ensureSeeded(): Promise<void> {
 
   await backfillFormAnswers();
   await ensureGlobalSecret();
+  await applyAdminPassword();
 }
 
 async function backfillFormAnswers(): Promise<void> {
@@ -944,6 +946,22 @@ async function backfillFormAnswers(): Promise<void> {
     set disqualification_reasons = replace(replace(disqualification_reasons::text, 'Low credit / didn''t qualify', 'Credit didn''t qualify'), 'Shaded / roof issue', 'Mostly shaded roof')::jsonb
     where disqualification_reasons::text ilike '%Low credit%' or disqualification_reasons::text ilike '%Shaded / roof%'
   `);
+}
+
+const ADMIN_EMAIL = "admin@leadreliance.demo";
+
+async function applyAdminPassword(): Promise<void> {
+  const password = process.env.ADMIN_PASSWORD?.trim() ?? "";
+  if (password.length < 10) return;
+  const rows = await query<{ id: string; password_hash: string }>(
+    "select id, password_hash from users where lower(email) = lower($1) and role = 'admin' limit 1",
+    [ADMIN_EMAIL],
+  );
+  const admin = rows[0];
+  if (!admin) return;
+  if (await verifyPassword(password, admin.password_hash)) return;
+  await query("update users set password_hash = $1 where id = $2", [await hashPassword(password), admin.id]);
+  await query("delete from sessions where user_id = $1", [admin.id]);
 }
 
 async function ensureGlobalSecret(): Promise<void> {
