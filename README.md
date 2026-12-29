@@ -4,9 +4,9 @@ Multi-tenant pay-per-lead portal for Lead Reliance. Solar installer clients revi
 
 This preview runs on sample data.
 
-## Sample logins
+## Sign in
 
-The login page has one-click buttons for the sample admin, SunPeak Solar, and BrightHarbor Energy accounts. Each installer only sees their own leads.
+Sign in with email and password. The sample admin email is `admin@leadreliance.demo`. Set the admin password with `ADMIN_PASSWORD` (at least 10 characters). After signing in, admins can create installer logins. Each installer only sees their own leads.
 
 ## Local run
 
